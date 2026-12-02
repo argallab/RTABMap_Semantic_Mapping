@@ -22,3 +22,7 @@ comparison/
 
 # model weights (too big for GitHub; copy separately)
 nn-model/*/
+
+#12-2-26
+databases/
+output/

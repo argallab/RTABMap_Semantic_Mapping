@@ -2,12 +2,16 @@
 # Full mapping pipeline: exporter (GTSAM + raytrace) → slam_toolbox offline
 #
 # Usage:
-#   ./scripts/pipeline.sh <db_name> [model_name]
+#   ./scripts/pipeline.sh <db> [model_name]
 #
-# <db_name> is just the filename (no path) — the exporter looks in /app/databases/.
+# <db> is the path under /app/databases/ (a bare filename if it sits at the top).
+#
+# Ground truth: the exporter uses the bag recorded in the same run, next to the db and named
+# <db name>_mapping (KP/mapping/01/KP_01.db → KP/mapping/01/KP_01_mapping). Set WC_GT_BAG to
+# use another bag; with no bag it skips the ground-truth comparison.
 #
 # Example (inside Docker):
-#   ./scripts/pipeline.sh keep.db
+#   ./scripts/pipeline.sh KP/mapping/01/KP_01.db
 
 set -eo pipefail
 
@@ -18,7 +22,7 @@ PARAMS="${SCRIPT_DIR}/../config/slam_toolbox_offline.yaml"
 EXPORTER="/app/build/${EXPORTER_BIN:-database_exporter}"   # EXPORTER_BIN=database_exporter_dev for the dev pipeline
 
 if [[ $# -lt 1 ]]; then
-  echo "Usage: $0 <db_name> [model_name]   (db_name is just the filename, e.g. keep.db)"
+  echo "Usage: $0 <db> [model_name]   (db is the path under databases/, e.g. KP/mapping/01/KP_01.db)"
   exit 1
 fi
 

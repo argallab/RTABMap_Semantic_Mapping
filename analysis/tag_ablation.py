@@ -141,13 +141,13 @@ def main():
     ap.add_argument("--yaw-scale", type=float, default=1.0, help="odometry yaw scale (0.9606 for recordings before the wheel-base fix)")
     a = ap.parse_args()
     ts = os.path.basename(os.path.normpath(a.run))
-    out = os.path.join(C.ROOT, "analysis", "results", "tag_ablation", f"{a.db.replace('.db', '')}_{ts}")
+    out = os.path.join(C.ROOT, "analysis", "results", "tag_ablation", f"{C.db_stem(a.db)}_{ts}")
     os.makedirs(out, exist_ok=True)
 
     ids, nodes, odl, lml, odo = load_graph(a.db, set(a.exclude), a.cam_yaw, a.yaw_scale)
     N = len(ids)
     stamps = np.array([nodes[i][0] for i in ids])
-    q = G.interp_pose(G.load_bag(os.path.join(C.DB_DIR, "tf_" + a.db.replace(".db", "")))["gt"], stamps)
+    q = G.interp_pose(G.load_bag(os.path.join(C.DB_DIR, C.run_bag(a.db)))["gt"], stamps)
     ok = np.isfinite(q).all(1)
     tags = sorted({l[1] for l in lml})
     lines = [f"{a.db}: {N} nodes, {len(tags)} tags used ({len(lml)} detections); excluded {a.exclude}, odometry x{a.odom_scale:g}, camera yaw {a.cam_yaw:+g} deg"]

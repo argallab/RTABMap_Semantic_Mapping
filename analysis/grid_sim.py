@@ -117,7 +117,7 @@ def load_run(db, run):
     menv = open(os.path.join(run, "metrics.txt")).read()
     m = re.search(r"WC_CAMERA_YAW_DEG=([-0-9.]+)", menv)
     cam_yaw = float(m.group(1)) if m else 0.0
-    cache = os.path.join(C.CACHE_DIR, f"gridsim_clean_{db.replace('.db', '')}_{len(ids)}" + (f"_yaw{cam_yaw:g}" if cam_yaw else "") + ".npz")
+    cache = os.path.join(C.CACHE_DIR, f"gridsim_clean_{C.db_stem(db)}_{len(ids)}" + (f"_yaw{cam_yaw:g}" if cam_yaw else "") + ".npz")
     if os.path.exists(cache):
         z = np.load(cache)
         cids, offs, pts, tfs = z["ids"], z["offs"], z["pts"], z["tfs"]

@@ -98,8 +98,9 @@ def read_bag(bag_dir, cache):
 def graph_inputs(db, exclude=(44,), cam_yaw=3.0, max_dt=0.25):
     """Graph inputs rebuilt from the bag (see module doc).  Returns
     (frames, nodes, ids, stamps, wheel poses, odometry links, tag detections, tags, GT at nodes, GT ok mask)."""
-    name = db.replace(".db", "")
-    odom, det, frames = read_bag(os.path.join(C.DB_DIR, "tf_" + name), os.path.join(C.CACHE_DIR, f"bag_graph_{name}.npz"))
+    name = C.db_stem(db)
+    bag = os.path.join(C.DB_DIR, C.run_bag(db))
+    odom, det, frames = read_bag(bag, os.path.join(C.CACHE_DIR, f"bag_graph_{name}.npz"))
 
     con = C.connect(db); nodes = C.load_nodes(con)
     ids = sorted(C.load_rtabmap_opt_poses(con)); N = len(ids)
@@ -131,7 +132,7 @@ def graph_inputs(db, exclude=(44,), cam_yaw=3.0, max_dt=0.25):
         lml.append((n, int(d[1]), c * (gx - p[0]) + s * (gy - p[1]), -s * (gx - p[0]) + c * (gy - p[1])))
     tags = sorted({l[1] for l in lml})
 
-    q = G.interp_pose(G.load_bag(os.path.join(C.DB_DIR, "tf_" + name))["gt"], stamps); ok = np.isfinite(q).all(1)
+    q = G.interp_pose(G.load_bag(bag)["gt"], stamps); ok = np.isfinite(q).all(1)
     return frames, nodes, ids, stamps, wo, odl, lml, tags, q, ok
 
 
@@ -145,7 +146,7 @@ def main():
     ap.add_argument("--max-dt", type=float, default=0.25, help="max time between a detection and its node (s)")
     ap.add_argument("--out", default=None, help="output folder (default: analysis/<db>_tag_ablation next to the run)")
     a = ap.parse_args()
-    name = a.db.replace(".db", ""); ts = os.path.basename(os.path.normpath(a.run))
+    name = C.db_stem(a.db); ts = os.path.basename(os.path.normpath(a.run))
     out = a.out or os.path.join(os.path.dirname(os.path.abspath(os.path.normpath(a.run))), "analysis", f"{name}_tag_ablation")
     os.makedirs(out, exist_ok=True)
     frames, nodes, ids, stamps, wo, odl, lml, tags, q, ok = graph_inputs(a.db, set(a.exclude), a.cam_yaw, a.max_dt)

@@ -58,11 +58,16 @@ RUN wget -q -O /tmp/libtorch.zip "${LIBTORCH_URL}" \
 ENV Torch_ROOT=/opt/libtorch
 
 # --- Python (U-Net IR-dot removal, YOLO via pybind11, analysis scripts) ----------------
-# Versions pinned to what ran in gpu_map_8gb. --no-cache-dir: the old image carried 7.4 GB of pip cache.
+# Versions pinned to what ran in gpu_map_8gb, except torch: cu128 builds (torch >= 2.7) are the
+# first with kernels for Blackwell GPUs (RTX 50xx, sm_120); 2.5.1+cu121 fails there with
+# "no kernel image is available".  The C++ libtorch above is linked but not called, so it
+# stays at 2.5.1.  transformers: ADE20K semantic segmentation of the RealSense images.
+# --no-cache-dir: the old image carried 7.4 GB of pip cache.
 RUN python3 -m pip install --no-cache-dir \
-      torch==2.5.1+cu121 torchvision==0.20.1+cu121 torchaudio==2.5.1+cu121 \
-      --index-url https://download.pytorch.org/whl/cu121 \
+      torch==2.7.1 torchvision==0.22.1 torchaudio==2.7.1 \
+      --index-url https://download.pytorch.org/whl/cu128 \
  && python3 -m pip install --no-cache-dir \
+      transformers==4.46.3 \
       ultralytics==8.3.133 \
       numpy==2.2.6 \
       scipy==1.15.3 \
@@ -72,6 +77,7 @@ RUN python3 -m pip install --no-cache-dir \
       matplotlib==3.10.8 \
       seaborn==0.13.2 \
       opencv-python==4.13.0.90 \
+      anthropic==2.10.0 \
       pytorch-msssim==1.0.0
 
 RUN echo 'source /opt/ros/humble/setup.bash' >> /root/.bashrc

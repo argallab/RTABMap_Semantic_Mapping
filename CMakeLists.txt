@@ -37,6 +37,13 @@ find_package(geometry_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(PkgConfig REQUIRED)
 # set(CMAKE_PREFIX_PATH "/app/libtorch-cuda12.2")
+# libtorch 2.5.1's CMake auto-detects the GPU and fails on architectures it doesn't know
+# (RTX 50xx / Blackwell = compute 12.0: "Unknown CUDA Architecture Name 12.0").  No CUDA
+# code is compiled here (torch is linked, not called), so any known value will do.
+# Running torch on a Blackwell GPU would need a libtorch built for sm_120 (cu128, torch >= 2.7).
+if(NOT DEFINED TORCH_CUDA_ARCH_LIST AND NOT DEFINED ENV{TORCH_CUDA_ARCH_LIST})
+  set(TORCH_CUDA_ARCH_LIST "8.9")
+endif()
 find_package(Torch REQUIRED)
 
 # Two executables from the same dependencies:

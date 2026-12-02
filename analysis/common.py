@@ -47,6 +47,21 @@ def grid_pgm(run: str) -> str:
     return found[0] if found else named
 
 
+def db_stem(db: str) -> str:
+    """KP/mapping/01/KP_01.db -> KP_01 (dbs may sit in subfolders of databases/)."""
+    return os.path.splitext(os.path.basename(db))[0]
+
+
+def run_bag(db: str) -> str:
+    """The bag recorded in the same run as a db, relative to databases/ (the exporter's rule):
+    <db dir>/<stem>_mapping (route_study_data layout), else the older <db dir>/tf_<stem>.
+    Holds /tf (tag detections; ceiling_camera -> tagStandard41h12 is the ground-truth tracker)
+    and /ground_truth/odom, /ground_truth/initial_pose."""
+    d, s = os.path.dirname(db), db_stem(db)
+    bag = os.path.join(d, s + "_mapping")
+    return bag if os.path.exists(os.path.join(DB_DIR, bag)) else os.path.join(d, "tf_" + s)
+
+
 def connect(db_name: str) -> sqlite3.Connection:
     path = os.path.join(DB_DIR, db_name)
     return sqlite3.connect(f"file:{path}?mode=ro", uri=True)
@@ -128,7 +143,7 @@ def clean_scans(db_name: str, node_ids, cfg: CleanCfg = CleanCfg(), use_cache=Tr
     that have a scan.  Cached to analysis/cache (keyed on DB + cfg)."""
     node_ids = sorted(int(i) for i in node_ids if i > 0)
     key = hashlib.sha1(json.dumps([db_name, asdict(cfg), node_ids]).encode()).hexdigest()[:16]
-    cpath = os.path.join(CACHE_DIR, f"clean_{os.path.splitext(db_name)[0]}_{key}.npz")
+    cpath = os.path.join(CACHE_DIR, f"clean_{db_stem(db_name)}_{key}.npz")
     if use_cache and os.path.exists(cpath):
         z = np.load(cpath)
         ids, offs, pts = z["ids"], z["offs"], z["pts"]

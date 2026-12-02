@@ -47,6 +47,11 @@ private:
     int n = 0;
   };
   WallThickness wall_thickness(const std::map<int, rtabmap::Transform> &poses) const;
+  // Cross-pass agreement (mm): median distance from sampled wall-band points to
+  // the nearest point of another pass (>= 30 s apart), with node positions
+  // scaled by `scale` about `center`.  No ground truth involved.
+  double cross_pass_agreement(const std::map<int, rtabmap::Transform> &poses, double scale,
+                              float cx, float cy, float scan_dx = 0.0f, float scan_dy = 0.0f) const;
   // Computes wall_thickness(poses), prints it and adds it as a metric line.
   void report_wall_thickness(const std::string &label,
                              const std::map<int, rtabmap::Transform> &poses);
@@ -74,6 +79,29 @@ private:
   // Tag world observations and robot poses (post-GTSAM), used for overlay PNG
   std::map<int, std::vector<cv::Point3f>> tag_obs_;
   std::map<int, rtabmap::Transform>       viz_poses_;
+
+  // Scans merged in from other recordings (WC_MERGE_SCANS): their stamps, by the
+  // node id they were given here (not in `nodes`).
+  std::map<int, double> extra_stamp_;
+  // WC_DUMP_SCANS / WC_MERGE_SCANS (dev only, 2026-11-18): save the scans that go
+  // into this run's grid, and append another recording's saved scans.
+  void dump_grid_scans();
+  void merge_grid_scans();
+
+  // ── Semantic labels (semantic/label_scans.py -> output/<stem>/semantic/labels.bin) ──
+  // One group per DB scan point; values match label_scans.GROUPS.
+  enum SemGroup : uint8_t { kSemUnlabelled = 0, kSemStructure, kSemDoor, kSemGlass, kSemFloor,
+                            kSemCeiling, kSemFurniture, kSemDynamic, kSemOther, kSemCount };
+  // Env WC_SEMANTIC: unset = output/<stem>/semantic/labels.bin when it exists, 0 = off,
+  // anything else = path to a labels.bin.  Returns true when labels were loaded.
+  bool load_semantic_labels();
+  // per_scan_sem_ = own label, or for unlabelled points the majority group of their 5 cm
+  // world cell (own labels of all scans placed with `poses`) when it is clear enough.
+  void propagate_semantic_labels(const std::map<int, rtabmap::Transform> &poses, const char *stage);
+  bool semantic_ = false, semantic_tried_ = false;
+  std::map<int, std::vector<uint8_t>> sem_raw_;          // per node, DB scan point order
+  std::map<int, std::vector<uint8_t>> per_scan_sem_own_; // aligned with per_scan_base_
+  std::map<int, std::vector<uint8_t>> per_scan_sem_;     // aligned with per_scan_base_, then per_scan_xyz_
 };
 
 #endif // WC_DATABASE_EXPORTER_DEV_HPP

@@ -7,7 +7,7 @@
 # Folders without grid/ are skipped.  Run where you can write the folders
 # (they are root-owned when the container made them):
 #
-#   docker exec gpu_map_8gb bash /app/scripts/rename_run_files.sh /app/output/R01_02/R01_02_*
+#   docker exec offline_pipeline bash /app/scripts/rename_run_files.sh /app/output/R01_02/R01_02_*
 set -euo pipefail
 
 for run in "$@"; do

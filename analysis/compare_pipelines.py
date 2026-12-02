@@ -1,6 +1,6 @@
 """Compare a DEFAULT-pipeline run with a DEV-pipeline run of the same recording.
 
-  python3 compare_pipelines.py R01_02.db ../output/R01_02_frozen ../output/R01_02_dev_3 [--bag tf_R01_02]
+  python3 compare_pipelines.py R01/mapping/02/R01_02.db ../output/R01_02/R01_02_frozen ../output/R01_02/R01_02_dev_3 [--bag ...]
 
 Writes analysis/<db>_frozen_vs_dev_<N>/ next to the dev run, i.e. output/<db>/analysis/ (or --out):
   compare.png   default grid | dev grid | overlay (green = occupied only in dev,
@@ -108,13 +108,14 @@ def ate(db, bag, run):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("db"); ap.add_argument("default_run"); ap.add_argument("dev_run")
-    ap.add_argument("--bag", default=None, help="ground-truth bag in databases/ (default tf_<db name> if present)")
+    ap.add_argument("--bag", default=None, help="ground-truth bag in databases/ (default: the same run's "
+                    "<db name>_mapping next to the db, else tf_<db name>)")
     ap.add_argument("--out", default=None, help="output folder (default: analysis/<db>_frozen_vs_dev_<N> next to the dev run)")
     a = ap.parse_args()
-    bag = a.bag or "tf_" + a.db.replace(".db", "")
+    stem = C.db_stem(a.db)
+    bag = a.bag or C.run_bag(a.db)
     names = [os.path.basename(os.path.normpath(r)) for r in (a.default_run, a.dev_run)]
     # <db>_frozen_vs_dev_<N>, next to the dev run (falls back to both folder names for older runs)
-    stem = a.db.replace(".db", "")
     m = re.fullmatch(re.escape(stem) + r"_dev_(\d+)", names[1])
     cmp_name = f"{stem}_frozen_vs_dev_{m.group(1)}" if m else f"{stem}_{names[0]}_vs_{names[1]}"
     out = a.out or os.path.join(os.path.dirname(os.path.abspath(os.path.normpath(a.dev_run))), "analysis", cmp_name)
